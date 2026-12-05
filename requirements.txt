@@ -1,0 +1,6 @@
+Flask
+pydantic
+pydantic[email]
+pymongo
+python-dotenv
+PyJWT

@@ -21,6 +21,7 @@ def login():
         token = jwt.encode(
             {
             'exp': datetime.now(timezone.utc) + timedelta(minutes=30),
+            '_id': str(exists['_id'])
             },
             current_app.config['SECRET_KEY'],
             algorithm='HS256'
@@ -75,7 +76,14 @@ def deletar_usuario(id_usuario):
 @app_main.route('/usuario/<string:id_usuario>',methods=['PUT'])
 def atualizar_usuario(id_usuario):
     raw = request.get_json()
-    db.Usuarios.update_one({'_id':ObjectId(id_usuario)},{'$set':raw})
-    usuario = db.Usuarios.find_one({'_id':ObjectId(id_usuario)})
-    usuario['_id'] = str(usuario['_id'])
-    return jsonify(usuario)
+    token = request.headers['Authorization'].split(' ')[1]
+
+    _id = jwt.decode(token,current_app.config['SECRET_KEY'],algorithms=['HS256']).get('_id')
+    
+    if id_usuario == _id:
+        db.Usuarios.update_one({'_id':ObjectId(id_usuario)},{'$set':raw})
+        usuario = db.Usuarios.find_one({'_id':ObjectId(id_usuario)}, {'senha':0})
+        usuario['_id'] = str(usuario['_id'])
+        return jsonify(usuario)
+    else:
+        return jsonify({'message':'Não possui permissão para isso'}), 401

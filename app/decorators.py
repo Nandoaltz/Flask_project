@@ -4,6 +4,7 @@ import jwt
 
 def token_required(f):
     @wraps(f)
+    #parametros posicionais e parametros nomeados
     def decorated(*args, **kwards):
         token = None
         if 'Authorization' in request.headers:
@@ -23,6 +24,8 @@ def token_required(f):
             return jsonify({'message':'Token expirado'}), 401
         except jwt.InvalidTokenError as e:
             return jsonify({'message':'Token tipo invalido'}), 401
+
+        print(data)
 
         return f(data, *args,**kwards)
     

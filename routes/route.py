@@ -11,6 +11,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 app_main = Blueprint("app_main",__name__)
 
+@app_main.route('/')
+def index():
+    return jsonify({'message':'Ola mundo'})
+
 @app_main.route('/login',methods=['POST'])
 def login():
     raw = request.get_json()
@@ -43,7 +47,8 @@ def buscar_usuarios(data):
 
 #Buscar um usuário pelo id
 @app_main.route('/usuario/<string:usuario_id>',methods=['GET'])
-def buscar_usuario(usuario_id):
+@token_required
+def buscar_usuario(data,usuario_id):
     usuario = db.Usuarios.find_one({'_id':ObjectId(usuario_id)})
     usuario['_id'] = str(usuario['_id'])
     return jsonify(usuario)
@@ -65,25 +70,27 @@ def criar_usuario():
 
 #Deletar Usuario pelo id
 @app_main.route('/usuario/<string:id_usuario>',methods=['DELETE'])
-def deletar_usuario(id_usuario):
+@token_required
+def deletar_usuario(data,id_usuario):
     delete = db.Usuarios.delete_one({'_id':ObjectId(id_usuario)})
-    if delete:
-        return jsonify({'message':'Usuário Deletado'})
+    if id_usuario == data['_id']:
+        if delete:
+            return jsonify({'message':'Usuário Deletado'})
+        else:
+            return jsonify({'message':'Não foi possivel deletar Usuário'}), 500
     else:
-        return jsonify({'message':'Não foi possivel deletar Usuário'})
+        return jsonify({'message':'Não possui permissão para isso'}), 401
 
 #Atualizar Usuario pelo id
 @app_main.route('/usuario/<string:id_usuario>',methods=['PUT'])
-def atualizar_usuario(id_usuario):
+@token_required
+def atualizar_usuario(data,id_usuario):
     raw = request.get_json()
-    token = request.headers['Authorization'].split(' ')[1]
-
-    _id = jwt.decode(token,current_app.config['SECRET_KEY'],algorithms=['HS256']).get('_id')
-    
-    if id_usuario == _id:
+    if id_usuario == data['_id']:
         db.Usuarios.update_one({'_id':ObjectId(id_usuario)},{'$set':raw})
         usuario = db.Usuarios.find_one({'_id':ObjectId(id_usuario)}, {'senha':0})
         usuario['_id'] = str(usuario['_id'])
+        print(data['_id'])
         return jsonify(usuario)
     else:
         return jsonify({'message':'Não possui permissão para isso'}), 401

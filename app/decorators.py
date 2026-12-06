@@ -25,8 +25,6 @@ def token_required(f):
         except jwt.InvalidTokenError as e:
             return jsonify({'message':'Token tipo invalido'}), 401
 
-        print(data)
-
         return f(data, *args,**kwards)
     
     return decorated

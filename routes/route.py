@@ -3,6 +3,7 @@ from app import db
 from pydantic import ValidationError
 from models.usuario import Usuario
 from models.login import Login
+from models.update_user import Update_User
 from bson import ObjectId
 from app.decorators import token_required
 from datetime import datetime, timedelta, timezone
@@ -86,11 +87,16 @@ def deletar_usuario(data,id_usuario):
 @token_required
 def atualizar_usuario(data,id_usuario):
     raw = request.get_json()
+    user_update = Update_User(**raw)
     if id_usuario == data['_id']:
-        db.Usuarios.update_one({'_id':ObjectId(id_usuario)},{'$set':raw})
+        db.Usuarios.update_one({'_id':ObjectId(id_usuario)},{'$set':user_update.model_dump()})
         usuario = db.Usuarios.find_one({'_id':ObjectId(id_usuario)}, {'senha':0})
         usuario['_id'] = str(usuario['_id'])
-        print(data['_id'])
         return jsonify(usuario)
     else:
         return jsonify({'message':'Não possui permissão para isso'}), 401
+
+@app_main.route('/upload', methods=['POST'])
+@token_required
+def upload_csv(data):
+    request.files['files']
